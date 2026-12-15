@@ -1,70 +1,90 @@
 # Metal Cinema Director
 
-用 Codex 在 Mac 上制作一镜到底短片。从 720p 预演到 4K 输出，内置场景、立体声合成、审片图和技术检查全部在本机运行。
+在 Mac 上用 Codex 制作和检查短片。v2 保留 Metal 连续镜头，加入一条从界面操作到三维产品展示的制作流程。可以复用已渲染的三维画面、查找光标卡顿、按意见时间点导出标注图。两套示例都在本地完成，无需视频生成 API 或云端订阅。
 
-[下载 Skill 安装包](https://github.com/yikuiyuan3-create/metal-cinema-director/releases/download/v1.0.0/metal-cinema-director.zip) · [阅读技能入口](skills/metal-cinema-director/SKILL.md) · [镜头设计](skills/metal-cinema-director/references/direction.md) · [验收标准](skills/metal-cinema-director/references/checks.md)
+[下载 v2.0.0 安装包](https://github.com/yikuiyuan3-create/metal-cinema-director/releases/download/v2.0.0/metal-cinema-director-v2.0.0.zip) · [校验文件](https://github.com/yikuiyuan3-create/metal-cinema-director/releases/download/v2.0.0/metal-cinema-director-v2.0.0.zip.sha256) · [Skill 入口](skills/metal-cinema-director/SKILL.md) · [历次发布](https://github.com/yikuiyuan3-create/metal-cinema-director/releases)
 
-![内置场景《潮汐之门》预演实帧。镜头沿海面穿过发光圆环，远处是日出和带环行星。](docs/tide-gates.jpg)
+## 两个可运行的场景
 
-**内置场景《潮汐之门》** 由 Metal 实时计算每一帧的行星、山脊、水面反射和光环。相机与声音共用一条时间线，先听到风声，再听到穿越时的低频。示例不需要外部模型、图片、配乐、云端账号或视频生成 API。
+![Forma 概念片实帧，界面操作、蓝色三维阵列、标题落版](docs/forma.jpg)
+
+**Forma · 从一片到一环**　虚构的编辑器把一片叶片排成圆环。Python 绘制界面，Blender 用 Cycles 和 Metal 渲染 120 张透明三维帧，再按 60 fps 合成 7.5 秒的 720p 短片，配原创双声道音乐和点击声。可改标题及叶片数量。改标题时可复用三维序列。[制作与返工手册](skills/metal-cinema-director/references/launch.md)
+
+![潮汐之门。镜头在海上穿过发光圆环，远处是日出和带环行星](docs/tide-gates.jpg)
+
+**潮汐之门**　Metal 逐帧计算天空、水面、反射和光环。相机路径和穿越音效使用同一条时间线。可选 720p、1080p 或 4K，1 至 60 整秒，24、25、30、48、50 或 60 fps。内置三种色调和三种运动曲线。[镜头与制作手册](skills/metal-cinema-director/references/direction.md)
+
+两个模板均为横屏。其他产品、实拍厂区或竖屏交付需更换素材并调整工程。真实产品演示只展示已核实的功能。可选的 HyperFrames 界面需要在项目中单独适配。
 
 ## 安装到 Codex
 
-从上方下载独立 ZIP，检查文件后，将其中的 `metal-cinema-director` 文件夹放入 `~/.codex/skills/`。若设置了 `CODEX_HOME`，使用其下的 `skills/` 目录。保留已有同名技能，先比较版本。重新打开 Codex 后可用这句话试跑。
-
-> 用 $metal-cinema-director 做一段 6 秒的海上光环片头。冰蓝色，中段加速，先出 720p 预演和审片图，列出需要我看的时间点。
-
-使用源码时只需复制 `skills/metal-cinema-director`。也可以跳过安装，在仓库根目录直接执行下列命令。
-
-## 运行一次预演
-
-准备 Python 3.10 或更新版本、带 libx264 和 AAC 编码器的 FFmpeg 及 ffprobe。渲染使用支持 Metal 的 Mac、Apple 命令行开发工具和 macOS SDK，推荐使用本机 APFS 磁盘。Python 脚本只使用标准库。Blender 仅在可选试光时需要。
+将安装包和同名的 `.sha256` 放在同一个目录，执行下面的命令。先检查解压内容，再将其中的 `metal-cinema-director` 文件夹放入 `~/.codex/skills/`，或已配置的 `$CODEX_HOME/skills/`。升级前先把有改动的旧版移到技能目录之外备份。从源码安装时只复制仓库中的 `skills/metal-cinema-director`。
 
 ```sh
-CINEMA=skills/metal-cinema-director/scripts/cinema.py
-python3 "$CINEMA" doctor
-python3 "$CINEMA" render --out work/draft --seconds 6 --fps 24 --size 720p --look ice --motion rush
+shasum -a 256 -c metal-cinema-director-v2.0.0.zip.sha256
+unzip metal-cinema-director-v2.0.0.zip -d cinema-install
 ```
 
-`doctor` 检查工具是否可用，实际的 GPU 编译与渲染由预演验证。每次指定一个新的输出目录，旧文件会保留。
+重新打开 Codex 后可以直接提出需求。
 
-| 文件 | 用途 |
+> 用 $metal-cinema-director 做一版 Forma 产品概念片。用 52 片叶片，检查光标是否卡顿，交付样片与带时间点的审片图。
+
+> 用 $metal-cinema-director 检查这段录屏。保留原件，定位第 2 秒到第 3 秒之间的光标停顿，标明哪些是检测结果、哪些需要我复看。
+
+## 在仓库里运行
+
+| 模式 | 依赖 |
 | --- | --- |
-| `movie.mp4` | H.264 画面与 48 kHz AAC 双声道 |
-| `review.png` | 从首帧到尾帧的 12 个审片位置 |
-| `report.json` | 帧率、显示时间戳、响度、真峰值、异常区间、耗时和 SHA-256 |
-
-看完预演，按相同场景与镜头参数输出 4K。也可以对已有的本地文件单独验收。
-
-```sh
-python3 "$CINEMA" render --out work/master --seconds 6 --fps 48 --size 4k --look ice --motion rush
-python3 "$CINEMA" check work/master/movie.mp4 --out work/recheck --fps 48 --seconds 6 --size 4k
-```
-
-| 设置 | 可选值 |
-| --- | --- |
-| 时长 | 1 至 60 整秒。现有短片检查最长 600 秒 |
-| 分辨率 | 720p、1080p、4k，均为 16∶9 横屏 |
-| 每秒帧数 | 24、25、30、48、50、60 |
-| 色调 | `dawn` 晨光、`ice` 冰蓝、`ember` 暮色 |
-| 运镜 | `glide` 平滑推进、`rush` 中段加速、`settle` 逐渐减速 |
-| 检查音轨 | 默认要求有音轨。`--allow-silent` 允许缺失，`--no-audio` 要求没有音轨 |
-
-检查结果分为技术通过、规格不符、执行失败和待复核，退出码依次为 0、1、2 和 3。黑场、静止和静音是人工复看的提示。检查脚本不会上传影片。
-
-## 适用范围
-
-- 版本 1.0 内置一个可调节的程序化场景。更换成真实工厂、建筑或产品，需要补充对应的场景代码、模型或授权素材。拉长时长会减慢同一路径的飞行速度。
-- 通过 [制作手册](skills/metal-cinema-director/references/direction.md) 可修改场景和动作音效，也可以在 Blender 的独立空白会话中测量 Cycles 单帧耗时。两套工具可分别使用。
-- 使用内置晨光场景在 Apple Silicon 上完成过 60 秒、3840×2160、48 fps 的本地测试。共解码 2880 帧，自动检查通过。该记录只适用于这个示例，复杂场景需另做测试。
-- 创作思路参考了 [Miller 对连续镜头与渲染选型的讨论](https://x.com/TuyetloanP81840/status/2132445408731521029)。仓库提供独立实现，不包含原文视频、图表、提示词包或云端脚本。
-
-## 运行测试
+| `check` 基础检查、`--notes` 时间点审片 | Python 3.10+、FFmpeg、ffprobe |
+| `render` 海上片头 | 基础环境加上支持 Metal 的 Mac、Apple 命令行开发工具、macOS SDK、libx264 和 AAC 编码器 |
+| `check --track` 图标跟踪 | 基础环境加上 NumPy、Pillow |
+| `launch` 发布片 | 基础环境、NumPy、Pillow、macOS 系统字体 Hiragino Sans GB 和 Arial、支持 Cycles Metal 的 Blender、libx264 和 AAC 编码器 |
 
 ```sh
-python3 -B -m unittest discover -s tests -v
-# 在支持 Metal 的 Mac 上，同时运行真实渲染测试
-TEST_METAL=1 python3 -B -m unittest discover -s tests -v
+SKILL="$PWD/skills/metal-cinema-director"
+CINEMA="$SKILL/scripts/cinema.py"
+PY=python3
+"$PY" "$CINEMA" doctor
+"$PY" "$CINEMA" render --out work/tide --seconds 6 --fps 24 --size 720p --look ice --motion rush
 ```
 
-测试使用临时合成素材，覆盖帧率、时长、音轨、冻结、黑帧、损坏输入、保留已有输出和运动曲线等情况。
+已有 NumPy 和 Pillow 时使用对应的 Python 环境。需要新环境时，在仓库根目录执行以下命令。
+
+```sh
+python3 -m venv .venv
+PY=.venv/bin/python
+"$PY" -m pip install -r "$SKILL/scripts/requirements-launch.txt"
+"$PY" "$CINEMA" doctor
+```
+
+看到 `launch_tools` 为真后运行首版。每次输出到新目录。首版会启动独立的 Blender 工厂会话。先检查 `movie.mp4`、`review.png` 和 `report.json`，再按需运行后两条命令。
+
+```sh
+"$PY" "$CINEMA" launch --out work/forma-01
+"$PY" "$CINEMA" check work/forma-01/movie.mp4 --out work/notes-01 \
+  --fps 60 --seconds 7.5 --size 720p --track forma --notes work/forma-01/cues.json
+"$PY" "$CINEMA" launch --out work/forma-02 --title "让叶片转起来" --reuse work/forma-01
+```
+
+`--blades` 接受 24 至 64，默认 52。调整数量后省略 `--reuse`，让三维模型随之更新。复用时请保留旧目录中的 `plates/` 和 `plates.json`。哈希不符或缺失的单帧会在新目录里补渲。两版的修改互不影响。
+
+## 读懂报告
+
+- 退出码 0 表示所选技术检查通过，1 表示规格不符，2 表示执行未完成，3 表示需要人工复核。大面积静止的界面可能触发整帧告警，包括 Forma 片头。脚本遇到 3 时先查看报告和标记画面。不要在自动化里无条件忽略非零退出码。
+- `motion` 单独记录跟踪区域、时间范围、图标坐标、停留和失配。局部检查通过只适用于所测区间。局部停顿也可能是设计动作。用 `--track cursor.png --roi 320 100 480 300 --span 0.5 1.5` 检查自己的高对比图标，坐标需按原片调整。
+- `--notes` 读取与成片 SHA-256 对应的意见，生成指定帧和可选的红框。给定 BPM 与节拍起点后可以算出标注与最近理论节拍的偏差。详细格式和限制见[验收说明](skills/metal-cinema-director/references/checks.md)。
+
+## 实测与复现
+
+在 Apple Silicon、Blender 5.2.5 LTS 上实测，Forma 成片为 450 帧、1280×720、60 fps、48 kHz 双声道。修改标题时 120 张三维帧全部复用。破坏其中一张的测试只补渲了损坏的帧。测试中使用两段同为 60 fps 的短片，分别测得一秒内的 24 个和 60 个光标位置。海上片头另完成过 60 秒、3840×2160、48 fps、2880 帧测试。不同工程需单独估时。
+
+```sh
+# 基础测试，按环境跳过未启用的渲染与可选依赖测试
+"$PY" -B -m unittest discover -s tests -v
+# 全量测试，包含实际 Metal 和 Blender 渲染、改标题和损坏帧修复
+TEST_METAL=1 TEST_LAUNCH=1 "$PY" -B -m unittest discover -s tests -v
+```
+
+## 来源
+
+制作思路参考 [Miller 的连续镜头与渲染选型讨论](https://x.com/tuyetloanp81840/status/2132445408731521029) 和 [Dominik Kundel 的发布片制作复盘](https://x.com/dkundel/status/2131522632688291959)。代码和示例画面为独立实现。仓库未收录原帖视频、外部提示词包、内部组件或客户资料。

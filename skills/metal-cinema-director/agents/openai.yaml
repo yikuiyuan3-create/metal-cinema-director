@@ -1,4 +1,4 @@
 interface:
-  display_name: "Metal Cinema Director · 一镜到底导演"
-  short_description: "为 Mac 设计连续镜头，合成原创声画，抽帧审片并校验交付文件"
-  default_prompt: "用 $metal-cinema-director 为我制作一段 6 秒海上穿越预演，附关键帧和声画质检结果。"
+  display_name: "Metal Cinema Director · 视频导演"
+  short_description: "制作连续运镜、软件演示和三维产品发布片，分层返工并逐帧检查声画"
+  default_prompt: "用 $metal-cinema-director 制作一版 Forma 概念发布片，附审片图、光标运动检测和需要复核的时间点。"

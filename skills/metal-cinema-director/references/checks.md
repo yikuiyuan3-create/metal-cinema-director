@@ -15,3 +15,44 @@
 - **画面**　检查解码错误。连续至少 0.10 秒且至少 99% 像素接近黑、或连续至少 0.30 秒画面变化低于 −55 dB 时标记复看。审片图从左到右、从上到下排列，时间在 review_seconds。抽样不能排除每一帧的重影、穿模、闪烁和内容问题。
 - **音频**　0.40 秒以上低于 −55 dB 的区间提示复看。报告含综合响度 LUFS 与真峰值 dBTP。峰值高于 −1 dBTP 提醒检查余量，实际标准以客户要求为准。音画起止相差超过一帧或 25 毫秒中的较大值时提示复检。没有起止信息时按未知处理。音轨同长不能证明动作音效准确。
 - **核对**　用 `shasum -a 256 movie.mp4` 对照 sha256 字段确认版本。只重跑问题段或受影响版本。报告的 render_encode_s 只含画面渲染、编码和封装，job_seconds 还含当前命令内的依赖检查、编译、音频合成和自动检查。两者均不含创意设计和人工审片。
+
+## 局部卡顿
+
+检查恒定帧率成片中的一个连续移动图标。把 `PY` 指向含 Pillow 和 NumPy 的 Python 环境。内置 Forma 使用 `--track forma`，默认测量 0.5 至 1.5 秒内的 60 帧，区域为 `666 222 414 366`。外部图标用相同像素尺寸的本地 PNG，优先选有深浅细节、形状清晰、透明底的图标。区域应覆盖整段路径。
+
+```sh
+"$PY" "$CINEMA" check demo.mp4 --out work/motion-01 --fps 60 \
+  --track cursor.png --roi 320 100 480 300 --span 0.5 1.5
+```
+
+- `--roi` 按存储像素给出左上角 x、y 和宽、高，不应用视频的旋转标签。模板最大 128×128，至少 32 个不透明像素。起点包含，终点不含。单次检查 2 至 600 帧，裁切区面积乘以帧数不超过 9600 万。长镜头分段处理。
+- 查看 `report.json` 的 `motion`。坐标记录模板左上角。连续位置相同记为 `holds`，只提示复看。反复经过同一位置、刻意停顿、移动不到一像素都可能减少 `unique_positions`。不能用唯一位置数直接推算源帧率。
+- 检查单一目标。图标缩放、模糊、遮挡、外观改变或出现多个相似目标，可能匹配失败或误配。无法可靠定位时返回 `UNKNOWN`，检查匹配区间和原片。全片规格不符仍保留 `FAIL`。时间戳正常、局部连续、整帧静止检测分别判读。
+
+## 按时间点审片
+
+针对已生成的 Forma 片段，可复制 `cues.json` 并调整意见。其他恒定帧率短片可按下面的方法生成一份意见文件。哈希应来自审片人实际看到的版本。不要把旧意见直接换成新哈希。用 `--seconds 7.5` 等小数检查非整秒成片。
+
+```sh
+"$PY" "$CINEMA" check demo.mp4 --out work/before-01
+"$PY" - <<'PY'
+import json
+from pathlib import Path
+report = json.loads(Path("work/before-01/report.json").read_text(encoding="utf-8"))
+notes = {
+    "sha256": report["sha256"],
+    "bpm": 120,
+    "beat_zero_s": 0.2,
+    "notes": [
+        {"time_s": 0.75, "layer": "ui", "text": "复核光标和按下反馈", "box": [12, 8, 96, 64]}
+    ]
+}
+with open("work/notes-01.json", "x", encoding="utf-8") as file:
+    json.dump(notes, file, ensure_ascii=False, indent=2)
+PY
+"$PY" "$CINEMA" check demo.mp4 --out work/marked-01 --notes work/notes-01.json
+```
+
+提供 1 至 24 条意见，总计不超过 64 KiB。`time_s` 从首帧开始，必须小于片长。`text` 使用单行、最多 300 字。`layer` 和 `box` 可省略。框坐标与 `--roi` 顺序相同。脚本按目标时间所在的帧生成 `note-01.png` 等图片，在 `report.json` 中保留意见、从零开始的帧号和文件名。请保护包含客户截图和文字的报告。标注不会写入原片，也不会自动修改成片。
+
+音乐使用稳定节拍且已知道速度时，可填 `bpm` 和任一拍的起点 `beat_zero_s`。报告用 `offset_ms` 表示意见时间相对最近理论节拍的偏移，正值表示晚。示例 0.75 秒比最近的 0.70 秒晚 50 毫秒。自由节奏或未知速度时省略这两项。该工具不分析音轨节拍，也不自动剪切。
